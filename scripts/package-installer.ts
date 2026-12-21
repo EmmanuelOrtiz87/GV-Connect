@@ -82,11 +82,21 @@ for (const file of [
   copyFileSync(resolve(root, 'docs', file), resolve(bundle, 'docs', file));
 const standaloneReadmePath = resolve(root, fromRepository ? 'README.md' : 'standalone/README.md');
 let standaloneReadme = readFileSync(standaloneReadmePath, 'utf8');
-if (!repository && !fromRepository) {
-  standaloneReadme = standaloneReadme.replace(
-    /\nEjecutá `npm test` para validar una instalación sintética[\s\S]*$/,
-    '\n',
-  );
+if (!repository) {
+  // Both installer paths omit package.json. Only the source export can run npm scripts.
+  standaloneReadme =
+    standaloneReadme
+      .replace('## Licencias y desarrollo', '## Licencias')
+      .split(/\r?\n\r?\n/)
+      .filter(
+        (paragraph) =>
+          !paragraph.startsWith('Ejecutá `npm test` para validar una instalación sintética'),
+      )
+      .join('\n\n')
+      .trimEnd() + '\n';
+  if (/`npm (?:ci|test|run package)`/.test(standaloneReadme)) {
+    throw Error('Installer manual requires unavailable development scripts');
+  }
 }
 writeFileSync(resolve(bundle, 'README.md'), standaloneReadme);
 copyFileSync(

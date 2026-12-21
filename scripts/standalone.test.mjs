@@ -34,4 +34,9 @@ test('ships the GV Connect identity, manuals and licensing notices', () => {
     assert.doesNotMatch(body, /apps\/vanguard-connect|tests\/evidence/);
   }
   assert.ok(readFileSync('LICENSE.upstream', 'utf8').length > 0);
+  const readme = readFileSync('README.md', 'utf8');
+  for (const [, file] of readme.matchAll(/\]\((?!#|https?:)([^)]+)\)/g)) {
+    assert.ok(readFileSync(file).length > 0, file);
+  }
+  assert.match(readme, /`npm run package`/);
 });
