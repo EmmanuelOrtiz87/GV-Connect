@@ -108,13 +108,13 @@ for (const [srcRel, dstRel] of [
   [
     fromRepository
       ? 'docs/screenshots/desktop-inbox.png'
-      : 'tests/evidence/vanguard-connect-desktop.png',
+      : 'standalone/docs/screenshots/desktop-inbox.png',
     'docs/screenshots/desktop-inbox.png',
   ],
   [
     fromRepository
       ? 'docs/screenshots/assistant-desktop.png'
-      : 'tests/evidence/vanguard-connect-assistant-desktop.png',
+      : 'standalone/docs/screenshots/assistant-desktop.png',
     'docs/screenshots/assistant-desktop.png',
   ],
 ]) {
