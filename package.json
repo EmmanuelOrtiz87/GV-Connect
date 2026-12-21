@@ -1,0 +1,12 @@
+{
+  "name": "gv-connect",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test scripts/standalone.test.mjs",
+    "package": "node scripts/package-installer.ts --from-repository"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

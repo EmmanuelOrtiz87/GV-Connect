@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title>
+      <%= @global_config['INSTALLATION_NAME'] %>
+    </title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
+    <meta name="description" content="GV Connect: atención omnicanal y colaboración de GentleVanguard. Bots opcionales.">
+    <meta name="gv-recovery-paused" content="<%= ENV['VC_RECOVERY_PAUSED'] == 'true' ? 'true' : 'false' %>">
+    <meta name="application-name" content="GV Connect">
+    <meta name="theme-color" content="#0B1020">
+    <link rel="manifest" href="/gv/manifest.webmanifest">
+    <% unless ChatwootApp.chatwoot_cloud? %>
+      <meta name="robots" content="noindex">
+    <% end %>
+    <link rel="icon" href="/gv/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/gv/icon-192.png">
+
+    <link rel="icon" type="image/png" sizes="512x512" href="/gv/icon-512.png">
+    <%= csrf_meta_tags %>
+    <script>
+      window.chatwootConfig = {
+        hostURL: '<%= ENV.fetch('FRONTEND_URL', '') %>',
+        helpCenterURL: '<%= ENV.fetch('HELPCENTER_URL', '') %>',
+        fbAppId: '<%= @global_config['FB_APP_ID'] %>',
+        instagramAppId: '<%= @global_config['INSTAGRAM_APP_ID'] %>',
+        tiktokAppId: '<%= @global_config['TIKTOK_APP_ID'] %>',
+        googleOAuthClientId: '<%= ENV.fetch('GOOGLE_OAUTH_CLIENT_ID', nil) %>',
+        googleOAuthCallbackUrl: '<%= ENV.fetch('GOOGLE_OAUTH_CALLBACK_URL', nil) %>',
+        allowedLoginMethods: <%= @global_config['ALLOWED_LOGIN_METHODS'].to_json.html_safe %>,
+        fbApiVersion: '<%= @global_config['FACEBOOK_API_VERSION'] %>',
+        whatsappAppId: '<%= @global_config['WHATSAPP_APP_ID'] %>',
+        whatsappConfigurationId: '<%= @global_config['WHATSAPP_CONFIGURATION_ID'] %>',
+        whatsappApiVersion: '<%= @global_config['WHATSAPP_API_VERSION'] %>',
+        signupEnabled: '<%= @global_config['ENABLE_ACCOUNT_SIGNUP'] %>',
+        isEnterprise: '<%= @global_config['IS_ENTERPRISE'] %>',
+        isMfaEnabled: '<%= Chatwoot.mfa_enabled? %>',
+        <% if @global_config['IS_ENTERPRISE'] %>
+        enterprisePlanName: '<%= @global_config['INSTALLATION_PRICING_PLAN'] %>',
+        <% end %>
+        <% if @global_config['VAPID_PUBLIC_KEY'] %>
+        vapidPublicKey: new Uint8Array(<%= Base64.urlsafe_decode64(@global_config['VAPID_PUBLIC_KEY']).bytes %>),
+        <% end %>
+        enabledLanguages: <%= available_locales_with_name.to_json.html_safe %>,
+        helpUrls: <%= feature_help_urls.to_json.html_safe %>,
+        inboxEventsEnabled: '<%= ENV['ENABLE_INBOX_EVENTS'].present? %>',
+        selectedLocale: '<%= I18n.locale %>'
+      }
+      window.globalConfig = <%= raw @global_config.to_json %>
+      window.browserConfig = {
+        browser_name: '<%= browser.name %>',
+      }
+      window.errorLoggingConfig = '<%= ENV.fetch('SENTRY_FRONTEND_DSN', '') || ENV.fetch('SENTRY_DSN', '') %>'
+    </script>
+    <% if @global_config['CLOUD_ANALYTICS_TOKEN'].present? %>
+    <script>
+      window.analyticsConfig = {
+        token: '<%= @global_config['CLOUD_ANALYTICS_TOKEN'] %>',
+      }
+    </script>
+    <% end %>
+    <%= vite_client_tag %>
+    <%= vite_javascript_tag @application_pack %>
+    <link rel="stylesheet" href="/gv/main.css?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/main.css')).hexdigest[0,12] %>">
+    <link rel="stylesheet" href="/gv/shell.css?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/shell.css')).hexdigest[0,12] %>">
+    <script src="/gv/shell.js?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/shell.js')).hexdigest[0,12] %>" defer></script>
+    <link rel="stylesheet" href="/gv/theme.css?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/theme.css')).hexdigest[0,12] %>">
+    <link rel="stylesheet" href="/gv/assist.css?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/assist.css')).hexdigest[0,12] %>">
+    <script src="/gv/assist.js?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/assist.js')).hexdigest[0,12] %>" defer></script>
+    <link rel="stylesheet" href="/gv/gv-interactions.css?v=<%= Digest::SHA256.file(Rails.root.join('public/gv/gv-interactions.css')).hexdigest[0,12] %>">
+  </head>
+  <body class="text-slate-600">
+    <div id="app"></div>
+    <noscript id="noscript">This app works best with JavaScript enabled.</noscript>
+    <%= yield %>
+    <% if @dashboard_scripts.present? %>
+      <%= @dashboard_scripts.html_safe %>
+    <% end %>
+  </body>
+</html>

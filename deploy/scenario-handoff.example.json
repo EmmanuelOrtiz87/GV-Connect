@@ -1,0 +1,9 @@
+{
+  "name": "welcome-and-handoff",
+  "messages": ["Hola, quiero información", "quiero hablar con un humano", "Sigo esperando al asesor"],
+  "expected": [
+    {"state": "pending", "replies": 1, "includes": "{{company}}"},
+    {"state": "open", "replies": 1},
+    {"state": "open", "replies": 0}
+  ]
+}

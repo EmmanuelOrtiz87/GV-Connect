@@ -1,0 +1,64 @@
+name: ${VC_INSTANCE:?Set a unique VC_INSTANCE}
+x-app: &app
+  image: gv/vanguard-connect:${VC_RELEASE:?Set VC_RELEASE}
+  env_file: .env
+  restart: unless-stopped
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    CW_EDITION: ce
+  volumes: ["storage:/app/storage"]
+services:
+  rails:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports: ["127.0.0.1:${VC_HTTP_PORT:?Set a unique VC_HTTP_PORT}:3000"]
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    stop_grace_period: 30s
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "r=Net::HTTP.get_response(URI('http://127.0.0.1:3000/app/login')); exit(r.code.to_i < 400 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+  sidekiq:
+    <<: *app
+    stop_grace_period: 90s
+    command: ["bundle", "exec", "sidekiq", "-t", "75", "-C", "config/sidekiq.yml"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:7b822b0aac60967beb1ea5e576b8602c94c300a157d187f385ae3e0da199b90a
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    restart: unless-stopped
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatwoot -d chatwoot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+volumes:
+  storage:
+  postgres:
+  redis:

@@ -1,0 +1,61 @@
+@font-face{font-family:Inter;src:url('/gv/fonts/Inter-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('/gv/fonts/Inter-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url('/gv/fonts/Inter-600.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Poppins;src:url('/gv/fonts/Poppins-700.woff2') format('woff2');font-weight:700;font-display:swap}
+body,input,button,textarea{font-family:Inter, sans-serif} :root{--gv-bg:#0B1020;--gv-cyan:#06B6D4;--gv-purple:#8B5CF6;--gv-gradient:linear-gradient(135deg,#6E4DEB 0%,#7B63E8 52%,#06B6D4 100%)} h1,h2{font-family:Poppins,Inter,sans-serif}
+
+/* GV light roles: packages/gv-design-system/dist/tokens.css, not dark text on white.
+   Cyan stays the official accent; darker cyan carries text/white-label actions. */
+body:not(.dark) {
+  --background-color: 245 247 251;
+  --surface-1: 249 250 251;
+  --surface-2: 255 255 255;
+  --slate-9: 88 100 119;
+  --slate-10: 71 85 105;
+  --slate-11: 51 65 85;
+  --slate-12: 15 23 42;
+  --blue-3: 224 247 250;
+  --blue-4: 207 239 244;
+  --blue-9: 14 116 144;
+  --blue-10: 21 94 117;
+  --blue-11: 14 116 144;
+  --blue-12: 22 78 99;
+  --border-weak: 125 140 160;
+  --border-strong: 100 116 139;
+}
+body.dark { --slate-9: 148 163 184; --slate-10: 148 163 184; }
+/* Private-note dates are informative text. Keep the semantic amber role opaque
+   so small metadata remains readable over both note backgrounds. */
+body .text-n-amber-12\/50 { color: rgb(var(--amber-12)) !important; }
+body .font-sans { font-family: Inter, sans-serif !important; }
+body h1, body h2, body h3, body .font-interDisplay { font-family: Poppins, Inter, sans-serif !important; }
+body:not(.dark) .bg-n-brand { background-color: #0e7490; }
+body:not(.dark) .text-n-brand { color: #0e7490; }
+body:not(.dark) [class~="group/avatar"] > [role="img"] { color: #0f172a !important; }
+body:not(.dark) input::placeholder, body:not(.dark) textarea::placeholder,
+body:not(.dark) .ProseMirror [data-placeholder]::before { color: #475569; opacity: 1; }
+/* Connect layout adapter over the canonical GV shell. */
+:root { --gv-connect-header-height: 58px; --gv-connect-footer-height: 24px; }
+body.gv-connect-shell { height: 100dvh; margin: 0; overflow: hidden; }
+body.gv-connect-shell #app { height: calc(100dvh - var(--gv-connect-header-height) - var(--gv-connect-footer-height)); min-height: 0; }
+body.gv-connect-shell #app .h-screen { height: calc(100dvh - var(--gv-connect-header-height) - var(--gv-connect-footer-height)); }
+.gv-connect-header { height: var(--gv-connect-header-height); position: relative; backdrop-filter: none; background: var(--gv-bg); color: var(--gv-text); border-color: var(--gv-border); }
+.gv-connect-header .gv-topbar-inner { width: 100%; min-height: 0; height: 100%; margin: 0; padding: 8px 16px; justify-content: space-between; }
+.gv-connect-header .gv-brand { gap: 10px; }
+.gv-connect-name { font: 700 15px Poppins, Inter, sans-serif; color: var(--gv-text); white-space: nowrap; }
+.gv-connect-header .gv-shell-controls { display: flex; align-items: center; gap: 8px; }
+.gv-connect-language, .gv-connect-theme { font: 500 13px Inter, sans-serif; min-height: 36px; padding: 6px 10px; color: var(--gv-text); background: var(--gv-surface); border: 1px solid var(--gv-border); border-radius: 6px; }
+.gv-connect-theme:hover { background: var(--gv-surface-raised); }
+.gv-connect-footer { height: var(--gv-connect-footer-height); display: flex; align-items: center; justify-content: center; font: 400 11px Inter, sans-serif; background: var(--gv-bg); color: var(--gv-muted); border-top: 1px solid var(--gv-border); }
+.gv-connect-skip { position: fixed; top: -80px; left: 8px; z-index: 9999; padding: 10px; background: var(--gv-bg); color: var(--gv-text); }
+.gv-connect-skip:focus { top: 8px; }
+.gv-connect-header :focus-visible { outline: 2px solid var(--gv-cyan); outline-offset: 3px; }
+.gv-connect-shell ::selection { background: #6e4deb; color: white; }
+@media(max-width: 540px) { .gv-connect-header .gv-topbar-inner { padding: 6px 10px; gap: 6px; } .gv-connect-name { font-size: 12px; } .gv-connect-language { max-width: 82px; padding: 4px; } .gv-connect-theme { max-width: 95px; font-size: 11px; padding: 4px 6px; } .gv-connect-header .gv-brand { gap: 5px; } }
+.gv-connect-theme { white-space: nowrap; }
+
+/* ── A11y AA (GV Taste Loop 2026-10-30) — login de Chatwoot ──
+   Link "olvidaste tu contraseña" (#2781f6 sobre panel oscuro) y botón
+   "Iniciar sesión" (blanco sobre #2781f6) quedaban < 4.5:1. */
+form .text-link { color: #6ea8fe !important; }
+form .inline-flex .min-w-0.truncate { background-color: #1d4ed8 !important; }

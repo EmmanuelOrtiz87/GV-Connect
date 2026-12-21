@@ -1,0 +1,104 @@
+{
+  "observedAt": "2026-10-16T01:48:31.330Z",
+  "results": [
+    {
+      "requestedUrl": "https://developers.facebook.com/docs/whatsapp/cloud-api/overview",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform",
+      "status": 200,
+      "title": "Información sobre la plataforma de WhatsApp Business | Meta for Developers",
+      "sha256": "75686d37c63deaf9609df0566c123787dedfe1eb59f2e0c53dc34720a6916ee6",
+      "bytes": 1383217,
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",
+      "status": 200,
+      "title": "Primeros pasos con la API de la nube de WhatsApp | Meta for Developers",
+      "sha256": "6b4da90c462e8b693b1671f89c5f021346c293f9a0aaccee485f14642b62deb5",
+      "bytes": 1276837,
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/docs/whatsapp/embedded-signup",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview",
+      "status": 200,
+      "title": "Registro insertado | Meta for Developers",
+      "sha256": "26139dc7631a37f87f1d6e2ef35d3b6e886790ec4458bde08e95ab9bcbd63cad",
+      "bytes": 1335541,
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview",
+      "status": 200,
+      "title": "webhooks de WhatsApp | Meta for Developers",
+      "sha256": "fda7f0c1139b4dc16dadcd373a79afa2fe9d4e004ed0c40836963abace21de52",
+      "bytes": 1326056,
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://www.chatwoot.com/docs/self-hosted/configuration/features/integrations/whatsapp-cloud",
+      "resolvedUrl": "https://developers.chatwoot.com/self-hosted/configuration/features/integrations/whatsapp-cloud",
+      "status": 404,
+      "sha256": "f4df8deb0a97cc7655eec078efa4bb732a704d44d535d30b5d7aeee6cafcf284",
+      "bytes": 114056,
+      "contentVerified": false,
+      "limitation": "Not found; not used as guidance"
+    },
+    {
+      "requestedUrl": "https://www.chatwoot.com/hc/user-guide/articles/1677837507-how-to-create-a-whats_app-channel",
+      "resolvedUrl": "https://www.chatwoot.com/hc/user-guide/articles/1677837507-how-to-create-a-whats_app-channel",
+      "status": 404,
+      "title": "User Guide | Chatwoot",
+      "sha256": "c18864360d1fc7b785f1b52e7fa5c606ad638ef79ea5b52951cbdf3f84f7ea88",
+      "bytes": 29265,
+      "contentVerified": false,
+      "limitation": "Not found; not used as guidance"
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration",
+      "status": 200,
+      "title": "Registrar un número de teléfono de la empresa | Meta for Developers",
+      "sha256": "6033f83745873479b4df448089f001c8a6147ba3dfd12b50108b653b17ca9b16",
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps",
+      "status": 200,
+      "title": "Meta for Developers",
+      "sha256": "4f2bbe68fa5b7a038b9f7f93ba9c9c17137bee532fd696826421bcaf5b75db57",
+      "contentVerified": false,
+      "limitation": "Generic page; endpoint schema not verified"
+    },
+    {
+      "requestedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing",
+      "resolvedUrl": "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing",
+      "status": 200,
+      "title": "Precios en la plataforma de WhatsApp Business | Meta for Developers",
+      "sha256": "a61ef29d9d7c3f024782ef2af9504e8cea3aedd2a68e44ad5da3d92785071b5f",
+      "contentVerified": true
+    },
+    {
+      "requestedUrl": "https://chwt.app/hc/whatsapp",
+      "resolvedUrl": "https://www.chatwoot.com/",
+      "status": 200,
+      "title": "Chatwoot: AI-Powered, Open-Source Customer Support Platform",
+      "sha256": "a6f7acb2c50cf1a6b72da2087b3348ad873fec0b74c432fc7030c2737de5a298",
+      "contentVerified": false,
+      "limitation": "Redirect to general homepage; not integration documentation"
+    },
+    {
+      "requestedUrl": "https://developers.chatwoot.com/self-hosted/configuration/features/integrations/whatsapp",
+      "resolvedUrl": "https://developers.chatwoot.com/self-hosted/configuration/features/integrations/whatsapp",
+      "status": 404,
+      "sha256": "4e0be3f99002142587be81a57851f6a7a7a50a2a141fd4ace2108ab60c7eafb7",
+      "contentVerified": false,
+      "limitation": "Not found; not used as guidance"
+    }
+  ],
+  "localDate": "2026-10-15",
+  "timezone": "America/Argentina/Buenos_Aires"
+}

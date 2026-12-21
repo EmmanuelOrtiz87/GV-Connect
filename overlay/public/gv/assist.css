@@ -1,0 +1,13 @@
+#gv-assist { font-family: Inter, sans-serif; }
+#gv-assist > button { position: fixed; bottom: 6rem; right: 1rem; z-index: 40; background: #0b1020; color: #fff; border: 1px solid #06b6d4; border-radius: .75rem; padding: .7rem 1rem; }
+#gv-assist dialog { color: #0b1020; background: #fff; border: 1px solid #06b6d4; border-radius: 1rem; padding: 1.25rem; width: min(38rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }
+#gv-assist dialog::backdrop { background: rgb(11 16 32 / 55%); }
+#gv-assist h2 { font-family: Poppins, sans-serif; font-size: 1.2rem; margin: 0 0 .75rem; }
+#gv-assist p { margin: .75rem 0; font-size: .875rem; }
+#gv-assist select, #gv-assist textarea { display: block; width: 100%; margin: .5rem 0; border: 1px solid #64748b; border-radius: .4rem; padding: .5rem; color: inherit; background: inherit; }
+#gv-assist dialog button { margin: .4rem .7rem .4rem 0; padding: .5rem .9rem; border-radius: .4rem; color: #fff; background: #0b1020; }
+#gv-assist button:disabled { opacity: .5; cursor: not-allowed; }
+#gv-assist :focus-visible { outline: 3px solid #8b5cf6; outline-offset: 2px; }
+#gv-assist textarea[readonly] { min-height: 12rem; }
+body.dark #gv-assist dialog { color: #e8eef4; background: #151921; }
+body.dark #gv-assist dialog button { background: #252b38; border: 1px solid #06b6d4; }

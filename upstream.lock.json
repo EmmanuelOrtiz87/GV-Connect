@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/chatwoot/chatwoot",
+  "tag": "v4.21.0",
+  "commit": "75a09870f9df4f885a09608ade7b6d524aa57c5a",
+  "image": "chatwoot/chatwoot:v4.21.0-ce@sha256:baaa2d101bfbfcb2845fb09f88d263d0b66337555c23e366a2eb681bd51012e5",
+  "edition": "community",
+  "license": "MIT outside enterprise and third-party exclusions; preserve upstream notices",
+  "excludedSource": [
+    "enterprise",
+    "spec/enterprise"
+  ]
+}

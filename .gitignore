@@ -1,0 +1,7 @@
+.env
+.env.before-ai-*
+.env.ai-next
+.runtime/
+backups/
+upstream/
+node_modules/

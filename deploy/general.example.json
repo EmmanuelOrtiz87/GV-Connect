@@ -1,0 +1,9 @@
+{
+  "id": "vc-cliente",
+  "company": "Empresa del cliente",
+  "adminEmail": "admin@example.com",
+  "url": "http://localhost:4321",
+  "port": 4321,
+  "template": "general",
+  "locale": "es"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "vc-inmobiliaria-demo",
+  "company": "Inmobiliaria Demo",
+  "adminEmail": "admin@example.com",
+  "url": "http://localhost:4351",
+  "port": 4351,
+  "template": "real-estate",
+  "locale": "es"
+}

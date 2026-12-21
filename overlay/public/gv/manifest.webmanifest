@@ -1,0 +1,26 @@
+{
+  "id": "/gv/vanguard-connect",
+  "name": "GV Connect",
+  "short_name": "GV Connect",
+  "description": "Atención omnicanal y colaboración de GentleVanguard. Bots opcionales.",
+  "lang": "es",
+  "start_url": "/app/login",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1020",
+  "theme_color": "#0B1020",
+  "icons": [
+    {
+      "src": "/gv/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/gv/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

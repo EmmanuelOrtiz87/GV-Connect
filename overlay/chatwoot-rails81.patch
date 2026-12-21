@@ -1,0 +1,1313 @@
+diff --git a/app/assets/config/manifest.js b/app/assets/config/manifest.js
+index c8ac649..78483f6 100644
+--- a/app/assets/config/manifest.js
++++ b/app/assets/config/manifest.js
+@@ -2,3 +2,5 @@
+ //= link administrate/application.css
+ //= link administrate/application.js
+ //= link administrate-field-active_storage/application.css
++//= link belongsToSearchField.js
++//= link rails-ujs.js
+diff --git a/app/assets/javascripts/belongsToSearchField.js b/app/assets/javascripts/belongsToSearchField.js
+new file mode 100644
+index 0000000..2bfc5e4
+--- /dev/null
++++ b/app/assets/javascripts/belongsToSearchField.js
+@@ -0,0 +1,45 @@
++const initializeBelongsToSearchFields = () => {
++  document
++    .querySelectorAll('select.js-belongs-to-search-field')
++    .forEach(element => {
++      if (element.selectize) return;
++
++      const $element = window.jQuery(element);
++      $element.selectize({
++        valueField: 'id',
++        labelField: 'dashboard_display_name',
++        searchField: 'dashboard_display_name',
++        create: false,
++        load(query, callback) {
++          if (!query.length) {
++            callback();
++            return;
++          }
++
++          window.jQuery.ajax({
++            url: `${element.dataset.url}?search=${encodeURIComponent(query)}`,
++            type: 'GET',
++            error: () => callback(),
++            success: response => callback(response.resources),
++          });
++        },
++      });
++    });
++};
++
++document.addEventListener('DOMContentLoaded', initializeBelongsToSearchFields);
++document.addEventListener('turbo:load', initializeBelongsToSearchFields);
++document.addEventListener('turbo:before-cache', () => {
++  document
++    .querySelectorAll('select.js-belongs-to-search-field')
++    .forEach(element => {
++      if (!element.selectize) return;
++
++      // Selectize restores the original options when destroyed.
++      const selectedOptions = Array.from(element.selectedOptions, option =>
++        option.cloneNode(true)
++      );
++      element.selectize.destroy();
++      element.replaceChildren(...selectedOptions);
++    });
++});
+diff --git a/app/assets/stylesheets/administrate/application.css b/app/assets/stylesheets/administrate/application.css
+new file mode 100644
+index 0000000..c3b1796
+--- /dev/null
++++ b/app/assets/stylesheets/administrate/application.css
+@@ -0,0 +1,5 @@
++/*
++ * Super Admin is styled by the Vite superadmin entrypoint.
++ * Keep this override so Administrate's full theme is not loaded.
++ *= require selectize
++ */
+diff --git a/app/assets/stylesheets/administrate/application.scss b/app/assets/stylesheets/administrate/application.scss
+deleted file mode 100644
+index 4e90a18..0000000
+--- a/app/assets/stylesheets/administrate/application.scss
++++ /dev/null
+@@ -1,5 +0,0 @@
+-@charset 'utf-8';
+-
+-// The super admin is styled by app/javascript/entrypoints/superadmin.scss.
+-// Sprockets only serves the selectize base styles its pickers need.
+-@import 'selectize';
+diff --git a/app/dashboards/account_user_dashboard.rb b/app/dashboards/account_user_dashboard.rb
+index 9e8b2c4..1faaf31 100644
+--- a/app/dashboards/account_user_dashboard.rb
++++ b/app/dashboards/account_user_dashboard.rb
+@@ -8,9 +8,9 @@ class AccountUserDashboard < Administrate::BaseDashboard
+   # which determines how the attribute is displayed
+   # on pages throughout the dashboard.
+   ATTRIBUTE_TYPES = {
+-    account: Field::BelongsToSearch.with_options(class_name: 'Account', searchable: true, searchable_field: [:name, :id], order: 'id DESC'),
+-    user: Field::BelongsToSearch.with_options(class_name: 'User', searchable: true, searchable_field: [:name, :email, :id], order: 'id DESC'),
+-    inviter: Field::BelongsToSearch.with_options(class_name: 'User', searchable: true, searchable_field: [:name, :email, :id], order: 'id DESC'),
++    account: BelongsToSearchField.with_options(class_name: 'Account', searchable: true, searchable_fields: [:name, :id]),
++    user: BelongsToSearchField.with_options(class_name: 'User', searchable: true, searchable_fields: [:name, :email, :id]),
++    inviter: BelongsToSearchField.with_options(class_name: 'User', searchable: true, searchable_fields: [:name, :email, :id]),
+     id: Field::Number,
+     role: Field::Select.with_options(collection: AccountUser.roles.keys),
+     created_at: Field::DateTime,
+diff --git a/app/dashboards/agent_bot_dashboard.rb b/app/dashboards/agent_bot_dashboard.rb
+index a253b24..2b5a3f2 100644
+--- a/app/dashboards/agent_bot_dashboard.rb
++++ b/app/dashboards/agent_bot_dashboard.rb
+@@ -17,7 +17,7 @@ class AgentBotDashboard < Administrate::BaseDashboard
+     ),
+     id: Field::Number,
+     name: Field::String,
+-    account: Field::BelongsTo.with_options(searchable: true, searchable_field: 'name', order: 'id DESC'),
++    account: Field::BelongsTo.with_options(searchable: true, searchable_fields: [:name], order: 'id DESC'),
+     description: Field::String,
+     outgoing_url: Field::String,
+     created_at: Field::DateTime,
+diff --git a/app/fields/belongs_to_search_field.rb b/app/fields/belongs_to_search_field.rb
+new file mode 100644
+index 0000000..44f13f8
+--- /dev/null
++++ b/app/fields/belongs_to_search_field.rb
+@@ -0,0 +1,9 @@
++require 'administrate/field/belongs_to'
++
++class BelongsToSearchField < Administrate::Field::BelongsTo
++  def associated_resource_options
++    return [] unless data
++
++    [[display_associated_resource, selected_option]]
++  end
++end
+diff --git a/app/javascript/entrypoints/superadmin.js b/app/javascript/entrypoints/superadmin.js
+index 729c745..95b128e 100644
+--- a/app/javascript/entrypoints/superadmin.js
++++ b/app/javascript/entrypoints/superadmin.js
+@@ -68,16 +68,35 @@ document.addEventListener('keydown', event => {
+   if (event.key === 'Escape') closeDropdowns();
+ });
+
+-// Administrate's table.js opens a row on click, Enter and Space unless the
+-// target is a link, so a button inside a row has to stop the event first.
+-document.addEventListener(
+-  'keydown',
+-  event => {
+-    if (event.key !== 'Enter' && event.key !== ' ') return;
+-    if (event.target.matches('.js-table-row button')) event.stopPropagation();
+-  },
+-  true
+-);
++// Administrate 1.0 uses a Stimulus controller for row navigation. Super Admin's
++// custom tables handle clicks and keyboard activation here to keep full page loads.
++document.addEventListener('click', event => {
++  const row = event.target.closest('tr[data-row-url]');
++  if (
++    !row ||
++    event.defaultPrevented ||
++    event.metaKey ||
++    event.ctrlKey ||
++    event.shiftKey ||
++    event.altKey
++  )
++    return;
++  if (
++    event.target.closest('a, button, input, select, textarea, label') ||
++    window.getSelection()?.toString()
++  )
++    return;
++
++  window.location.assign(row.dataset.rowUrl);
++});
++
++document.addEventListener('keydown', event => {
++  if (event.key !== 'Enter' && event.key !== ' ') return;
++  if (!event.target.matches('tr[data-row-url]')) return;
++
++  event.preventDefault();
++  window.location.assign(event.target.dataset.rowUrl);
++});
+
+ document.addEventListener(
+   'click',
+@@ -254,8 +273,7 @@ const initializeBannerForm = () => {
+     });
+   };
+
+-  // Selectize reports changes through jQuery, which native listeners never hear.
+-  window.jQuery(type).on('change', updateFields);
++  type.addEventListener('change', updateFields);
+   updateFields();
+ };
+
+diff --git a/app/models/account_user.rb b/app/models/account_user.rb
+index cdacb9b..a8137cd 100644
+--- a/app/models/account_user.rb
++++ b/app/models/account_user.rb
+@@ -31,8 +31,8 @@ class AccountUser < ApplicationRecord
+   belongs_to :user
+   belongs_to :inviter, class_name: 'User', optional: true
+
+-  enum role: { agent: 0, administrator: 1 }
+-  enum availability: { online: 0, offline: 1, busy: 2 }
++  enum :role, { agent: 0, administrator: 1 }
++  enum :availability, { online: 0, offline: 1, busy: 2 }
+
+   accepts_nested_attributes_for :account
+
+diff --git a/app/models/agent_bot.rb b/app/models/agent_bot.rb
+index ae6de39..aaed35d 100644
+--- a/app/models/agent_bot.rb
++++ b/app/models/agent_bot.rb
+@@ -39,7 +39,7 @@ class AgentBot < ApplicationRecord
+                                     as: :ai_assignee,
+                                     inverse_of: :ai_assignee
+   belongs_to :account, optional: true
+-  enum bot_type: { webhook: 0 }
++  enum :bot_type, { webhook: 0 }
+
+   validates :outgoing_url, length: { maximum: Limits::URL_LENGTH_LIMIT }
+
+diff --git a/app/models/agent_bot_inbox.rb b/app/models/agent_bot_inbox.rb
+index ffcf483..495d54f 100644
+--- a/app/models/agent_bot_inbox.rb
++++ b/app/models/agent_bot_inbox.rb
+@@ -19,7 +19,7 @@ class AgentBotInbox < ApplicationRecord
+   belongs_to :inbox
+   belongs_to :agent_bot
+   belongs_to :account
+-  enum status: { active: 0, inactive: 1 }
++  enum :status, { active: 0, inactive: 1 }
+
+   private
+
+diff --git a/app/models/article.rb b/app/models/article.rb
+index b2842c8..879b2d3 100644
+--- a/app/models/article.rb
++++ b/app/models/article.rb
+@@ -72,7 +72,7 @@ class Article < ApplicationRecord
+   before_create :add_position_to_article
+   after_save :category_id_changed_action, if: :saved_change_to_category_id?
+
+-  enum status: { draft: 0, published: 1, archived: 2 }
++  enum :status, { draft: 0, published: 1, archived: 2 }
+
+   scope :search_by_category_slug, ->(category_slug) { where(categories: { slug: category_slug }) if category_slug.present? }
+   scope :search_by_category_locale, ->(locale) { where(categories: { locale: locale }) if locale.present? }
+diff --git a/app/models/assignment_policy.rb b/app/models/assignment_policy.rb
+index 12c46aa..200576e 100644
+--- a/app/models/assignment_policy.rb
++++ b/app/models/assignment_policy.rb
+@@ -33,9 +33,9 @@ class AssignmentPolicy < ApplicationRecord
+   validates :fair_distribution_window, numericality: { greater_than: 0 }
+   validates :exclude_older_than_hours, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+
+-  enum conversation_priority: { earliest_created: 0, longest_waiting: 1 }
++  enum :conversation_priority, { earliest_created: 0, longest_waiting: 1 }
+
+-  enum assignment_order: { round_robin: 0 } unless ChatwootApp.enterprise?
++  enum :assignment_order, { round_robin: 0 } unless ChatwootApp.enterprise?
+ end
+
+ AssignmentPolicy.include_mod_with('Concerns::AssignmentPolicy')
+diff --git a/app/models/attachment.rb b/app/models/attachment.rb
+index b03adad..7413708 100644
+--- a/app/models/attachment.rb
++++ b/app/models/attachment.rb
+@@ -44,8 +44,8 @@ class Attachment < ApplicationRecord
+   before_save :set_extension
+   validate :acceptable_file
+   validates :external_url, length: { maximum: Limits::URL_LENGTH_LIMIT }
+-  enum file_type: { :image => 0, :audio => 1, :video => 2, :file => 3, :location => 4, :fallback => 5, :share => 6, :story_mention => 7,
+-                    :contact => 8, :ig_reel => 9, :ig_post => 10, :ig_story => 11, :embed => 12 }
++  enum :file_type, { image: 0, audio: 1, video: 2, file: 3, location: 4, fallback: 5, share: 6, story_mention: 7,
++                     contact: 8, ig_reel: 9, ig_post: 10, ig_story: 11, embed: 12 }
+
+   def push_event_data
+     return unless file_type
+diff --git a/app/models/automation_rule_pending_execution.rb b/app/models/automation_rule_pending_execution.rb
+index 264a5b5..d481efd 100644
+--- a/app/models/automation_rule_pending_execution.rb
++++ b/app/models/automation_rule_pending_execution.rb
+@@ -39,7 +39,7 @@ class AutomationRulePendingExecution < ApplicationRecord
+   # `processing` is claimed but not yet acting, so it is safe to reclaim and retry. `executing`
+   # means the actions are running: a row that dies there is never replayed, because the actions
+   # are customer-facing (messages, emails, webhooks) and repeating them is worse than dropping them.
+-  enum status: { pending: 0, processing: 1, executed: 2, skipped: 3, executing: 4 }
++  enum :status, { pending: 0, processing: 1, executed: 2, skipped: 3, executing: 4 }
+
+   # Processing rows whose worker died: the claim renews updated_at, so a lock past the timeout is abandoned.
+   scope :stale_processing, -> { processing.where(updated_at: ...STALE_PROCESSING_TIMEOUT.ago) }
+diff --git a/app/models/campaign.rb b/app/models/campaign.rb
+index a151864..ed25075 100644
+--- a/app/models/campaign.rb
++++ b/app/models/campaign.rb
+@@ -47,9 +47,9 @@ class Campaign < ApplicationRecord
+   belongs_to :inbox
+   belongs_to :sender, class_name: 'User', optional: true
+
+-  enum campaign_type: { ongoing: 0, one_off: 1 }
++  enum :campaign_type, { ongoing: 0, one_off: 1 }
+   # TODO : enabled attribute is unneccessary . lets move that to the campaign status with additional statuses like draft, disabled etc.
+-  enum campaign_status: { active: 0, completed: 1, processing: 2 }
++  enum :campaign_status, { active: 0, completed: 1, processing: 2 }
+
+   has_many :conversations, dependent: :nullify, autosave: true
+
+diff --git a/app/models/channel/twilio_sms.rb b/app/models/channel/twilio_sms.rb
+index 880ce0c..1fd9c5e 100644
+--- a/app/models/channel/twilio_sms.rb
++++ b/app/models/channel/twilio_sms.rb
+@@ -49,7 +49,7 @@ class Channel::TwilioSms < ApplicationRecord
+   validates :phone_number, absence: true, if: :messaging_service_sid?
+   validates :phone_number, uniqueness: true, allow_nil: true
+
+-  enum medium: { sms: 0, whatsapp: 1 }
++  enum :medium, { sms: 0, whatsapp: 1 }
+
+   def name
+     medium == 'sms' ? 'Twilio SMS' : 'Whatsapp'
+diff --git a/app/models/channel/web_widget.rb b/app/models/channel/web_widget.rb
+index d977efa..54f342a 100644
+--- a/app/models/channel/web_widget.rb
++++ b/app/models/channel/web_widget.rb
+@@ -55,7 +55,7 @@ class Channel::WebWidget < ApplicationRecord
+             :column => 'feature_flags',
+             :check_for_column => false
+
+-  enum reply_time: { in_a_few_minutes: 0, in_a_few_hours: 1, in_a_day: 2 }
++  enum :reply_time, { in_a_few_minutes: 0, in_a_few_hours: 1, in_a_day: 2 }
+
+   def name
+     'Website'
+diff --git a/app/models/contact.rb b/app/models/contact.rb
+index 9e3bd92..f86f6ef 100644
+--- a/app/models/contact.rb
++++ b/app/models/contact.rb
+@@ -69,7 +69,7 @@ class Contact < ApplicationRecord
+   before_save :sync_contact_attributes
+   include ContactCompanyAssociation
+
+-  enum contact_type: { visitor: 0, lead: 1, customer: 2 }
++  enum :contact_type, { visitor: 0, lead: 1, customer: 2 }
+
+   scope :order_on_last_activity_at, lambda { |direction|
+     order(
+diff --git a/app/models/conversation.rb b/app/models/conversation.rb
+index 335191a..9cc1d39 100644
+--- a/app/models/conversation.rb
++++ b/app/models/conversation.rb
+@@ -83,8 +83,8 @@ class Conversation < ApplicationRecord
+   validates :uuid, uniqueness: true
+   validate :validate_referer_url
+
+-  enum status: { open: 0, resolved: 1, pending: 2, snoozed: 3 }
+-  enum priority: { low: 0, medium: 1, high: 2, urgent: 3 }
++  enum :status, { open: 0, resolved: 1, pending: 2, snoozed: 3 }
++  enum :priority, { low: 0, medium: 1, high: 2, urgent: 3 }
+
+   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
+   scope :assigned, -> { where.not(assignee_id: nil).or(where.not(assignee_agent_bot_id: nil)) }
+diff --git a/app/models/custom_attribute_definition.rb b/app/models/custom_attribute_definition.rb
+index a6fd580..8a9818b 100644
+--- a/app/models/custom_attribute_definition.rb
++++ b/app/models/custom_attribute_definition.rb
+@@ -45,8 +45,8 @@ class CustomAttributeDefinition < ApplicationRecord
+   validates :attribute_model, presence: true
+   validate :attribute_must_not_conflict, on: :create
+
+-  enum attribute_model: { conversation_attribute: 0, contact_attribute: 1, company_attribute: 2 }
+-  enum attribute_display_type: { text: 0, number: 1, currency: 2, percent: 3, link: 4, date: 5, list: 6, checkbox: 7 }
++  enum :attribute_model, { conversation_attribute: 0, contact_attribute: 1, company_attribute: 2 }
++  enum :attribute_display_type, { text: 0, number: 1, currency: 2, percent: 3, link: 4, date: 5, list: 6, checkbox: 7 }
+
+   belongs_to :account
+   after_update :update_widget_pre_chat_custom_fields, unless: :company_attribute?
+diff --git a/app/models/custom_filter.rb b/app/models/custom_filter.rb
+index 6e2461a..ebac2e7 100644
+--- a/app/models/custom_filter.rb
++++ b/app/models/custom_filter.rb
+@@ -20,7 +20,7 @@ class CustomFilter < ApplicationRecord
+   belongs_to :user
+   belongs_to :account
+
+-  enum filter_type: { conversation: 0, contact: 1, report: 2 }
++  enum :filter_type, { conversation: 0, contact: 1, report: 2 }
+   validate :validate_number_of_filters
+   after_create_commit :invalidate_filtered_unread_count_create
+   after_update_commit :invalidate_filtered_unread_count_update
+diff --git a/app/models/data_import.rb b/app/models/data_import.rb
+index 53a3f84..a6549ac 100644
+--- a/app/models/data_import.rb
++++ b/app/models/data_import.rb
+@@ -54,7 +54,7 @@ class DataImport < ApplicationRecord
+   validate :validate_import_types
+   validate :validate_integration_provider
+
+-  enum status: { pending: 0, processing: 1, completed: 2, failed: 3, completed_with_errors: 6, abandoned: 7 }
++  enum :status, { pending: 0, processing: 1, completed: 2, failed: 3, completed_with_errors: 6, abandoned: 7 }
+
+   scope :active_intercom, -> { where(data_type: 'intercom', source_provider: 'intercom', status: [:pending, :processing]) }
+   scope :active_integrations, lambda {
+diff --git a/app/models/data_import_item.rb b/app/models/data_import_item.rb
+index 1ac9c28..4108669 100644
+--- a/app/models/data_import_item.rb
++++ b/app/models/data_import_item.rb
+@@ -31,5 +31,5 @@ class DataImportItem < ApplicationRecord
+   validates :source_provider, :source_object_type, :source_object_id, presence: true
+   validates :source_object_id, uniqueness: { scope: [:data_import_id, :source_object_type] }
+
+-  enum status: { pending: 0, processing: 1, imported: 2, skipped: 3, failed: 4 }
++  enum :status, { pending: 0, processing: 1, imported: 2, skipped: 3, failed: 4 }
+ end
+diff --git a/app/models/inbox.rb b/app/models/inbox.rb
+index cb98705..1cb1d9a 100644
+--- a/app/models/inbox.rb
++++ b/app/models/inbox.rb
+@@ -78,7 +78,7 @@ class Inbox < ApplicationRecord
+   has_many :webhooks, dependent: :destroy_async
+   has_many :hooks, dependent: :destroy_async, class_name: 'Integrations::Hook'
+
+-  enum sender_name_type: { friendly: 0, professional: 1 }
++  enum :sender_name_type, { friendly: 0, professional: 1 }
+
+   before_destroy :capture_filtered_unread_count_user_ids, prepend: true
+   after_destroy :delete_round_robin_agents
+diff --git a/app/models/integrations/hook.rb b/app/models/integrations/hook.rb
+index 54b6a08..9786588 100644
+--- a/app/models/integrations/hook.rb
++++ b/app/models/integrations/hook.rb
+@@ -42,13 +42,13 @@ class Integrations::Hook < ApplicationRecord
+
+   # TODO: This seems to be only used for slack at the moment
+   # We can add a validator when storing the integration settings and toggle this in future
+-  enum status: { disabled: 0, enabled: 1 }
++  enum :status, { disabled: 0, enabled: 1 }
+
+   belongs_to :account
+   belongs_to :inbox, optional: true
+   has_secure_token :access_token
+
+-  enum hook_type: { account: 0, inbox: 1 }
++  enum :hook_type, { account: 0, inbox: 1 }
+
+   scope :account_hooks, -> { where(hook_type: 'account') }
+   scope :inbox_hooks, -> { where(hook_type: 'inbox') }
+diff --git a/app/models/macro.rb b/app/models/macro.rb
+index fc25bee..30a9d7a 100644
+--- a/app/models/macro.rb
++++ b/app/models/macro.rb
+@@ -26,7 +26,7 @@ class Macro < ApplicationRecord
+              class_name: :User, optional: true
+   has_many_attached :files
+
+-  enum visibility: { personal: 0, global: 1 }
++  enum :visibility, { personal: 0, global: 1 }
+
+   validate :json_actions_format
+
+diff --git a/app/models/message.rb b/app/models/message.rb
+index 5ebd7bc..301e581 100644
+--- a/app/models/message.rb
++++ b/app/models/message.rb
+@@ -85,8 +85,8 @@ class Message < ApplicationRecord
+   # Transient flag used to skip waiting_since clearing for specific bot/system messages.
+   attr_accessor :preserve_waiting_since
+
+-  enum message_type: { incoming: 0, outgoing: 1, activity: 2, template: 3 }
+-  enum content_type: {
++  enum :message_type, { incoming: 0, outgoing: 1, activity: 2, template: 3 }
++  enum :content_type, {
+     text: 0,
+     input_text: 1,
+     input_textarea: 2,
+@@ -101,7 +101,7 @@ class Message < ApplicationRecord
+     sticker: 11,
+     voice_call: 12
+   }
+-  enum status: { sent: 0, delivered: 1, read: 2, failed: 3 }
++  enum :status, { sent: 0, delivered: 1, read: 2, failed: 3 }
+   # [:submitted_email, :items, :submitted_values] : Used for bot message types
+   # [:email] : Used by conversation_continuity incoming email messages
+   # [:in_reply_to] : Used to reply to a particular tweet in threads
+diff --git a/app/models/notification.rb b/app/models/notification.rb
+index c1e746f..f3e36e8 100644
+--- a/app/models/notification.rb
++++ b/app/models/notification.rb
+@@ -47,7 +47,7 @@ class Notification < ApplicationRecord
+     voice_call_missed: 9
+   }.freeze
+
+-  enum notification_type: NOTIFICATION_TYPES
++  enum :notification_type, NOTIFICATION_TYPES
+
+   before_create :set_last_activity_at
+   after_create_commit :process_notification_delivery, :dispatch_create_event
+diff --git a/app/models/notification_subscription.rb b/app/models/notification_subscription.rb
+index 7658131..d978f6a 100644
+--- a/app/models/notification_subscription.rb
++++ b/app/models/notification_subscription.rb
+@@ -26,5 +26,5 @@ class NotificationSubscription < ApplicationRecord
+     apns_voip: 3
+   }.freeze
+
+-  enum subscription_type: SUBSCRIPTION_TYPES
++  enum :subscription_type, SUBSCRIPTION_TYPES
+ end
+diff --git a/app/models/user.rb b/app/models/user.rb
+index 7a552f1..2f814b1 100644
+--- a/app/models/user.rb
++++ b/app/models/user.rb
+@@ -190,9 +190,9 @@ class User < ApplicationRecord
+     }
+   end
+
+-  # https://github.com/lynndylanhurley/devise_token_auth/blob/6d7780ee0b9750687e7e2871b9a1c6368f2085a9/app/models/devise_token_auth/concerns/user.rb#L45
+-  # Since this method is overriden in devise_token_auth it breaks the email reconfirmation flow.
+-  def will_save_change_to_email?
++  # devise_token_auth disables Devise's email dirty check, which breaks Chatwoot's
++  # email reconfirmation flow. Restore the check using Active Record's mutation tracker.
++  def devise_will_save_change_to_email?
+     mutations_from_database.changed?('email')
+   end
+
+diff --git a/app/models/webhook.rb b/app/models/webhook.rb
+index 9ee62f1..0723b05 100644
+--- a/app/models/webhook.rb
++++ b/app/models/webhook.rb
+@@ -27,7 +27,7 @@ class Webhook < ApplicationRecord
+   validates :account_id, presence: true
+   validates :url, uniqueness: { scope: [:account_id] }, format: URI::DEFAULT_PARSER.make_regexp(%w[http https])
+   validate :validate_webhook_subscriptions
+-  enum webhook_type: { account_type: 0, inbox_type: 1 }
++  enum :webhook_type, { account_type: 0, inbox_type: 1 }
+
+   ALLOWED_WEBHOOK_EVENTS = %w[conversation_status_changed conversation_updated conversation_created contact_created contact_updated
+                               message_created message_updated webwidget_triggered inbox_created inbox_updated
+diff --git a/app/views/fields/belongs_to/_form.html.erb b/app/views/fields/belongs_to/_form.html.erb
+index ae96557..b776bb3 100644
+--- a/app/views/fields/belongs_to/_form.html.erb
++++ b/app/views/fields/belongs_to/_form.html.erb
+@@ -1,10 +1,8 @@
+ <%= render "field", f: f, field: field, attribute: field.permitted_attribute do %>
+-  <%# Administrate turns selects inside this class into searchable selectize inputs. %>
+-  <div class="field-unit--belongs-to">
+-    <%= f.select(
+-          field.permitted_attribute,
+-          options_for_select(field.associated_resource_options, field.selected_option),
+-          include_blank: field.include_blank_option
+-        ) %>
+-  </div>
++  <%= f.select(
++        field.permitted_attribute,
++        options_for_select(field.associated_resource_options, field.selected_option),
++        { include_blank: field.include_blank_option },
++        class: ui(:select)
++      ) %>
+ <% end %>
+diff --git a/app/views/fields/belongs_to_search/_form.html.erb b/app/views/fields/belongs_to_search/_form.html.erb
+deleted file mode 100644
+index cd97b31..0000000
+--- a/app/views/fields/belongs_to_search/_form.html.erb
++++ /dev/null
+@@ -1,8 +0,0 @@
+-<%= render "field", f: f, field: field, attribute: field.permitted_attribute do %>
+-  <%# The belongs_to_search gem turns selects inside this class into selectize inputs that search `data-url`. %>
+-  <div class="field-unit--belongs-to-search">
+-    <%= f.select(field.permitted_attribute, nil, {}, "data-url": polymorphic_url([namespace, field.associated_class], format: :json)) do %>
+-      <%= options_for_select(field.associated_resource_options, field.selected_option) %>
+-    <% end %>
+-  </div>
+-<% end %>
+diff --git a/app/views/fields/belongs_to_search/_index.html.erb b/app/views/fields/belongs_to_search/_index.html.erb
+deleted file mode 100644
+index 3f327b4..0000000
+--- a/app/views/fields/belongs_to_search/_index.html.erb
++++ /dev/null
+@@ -1,28 +0,0 @@
+-<%#
+-# BelongsToSearch Index Partial
+-
+-This partial renders a belongs_to relationship,
+-to be displayed on a resource's index page.
+-
+-By default, the relationship is rendered as a link to the associated object.
+-
+-## Local variables:
+-
+-- `field`:
+-  An instance of Administrate::Field::BelongsToSearch.
+-  A wrapper around the belongs_to relationship pulled from the database.
+-%>
+-
+-<% if field.data %>
+-  <% if field.data.is_a? User %>
+-    <%= link_to(
+-      field.display_associated_resource,
+-      super_admin_user_path(field.data),
+-    ) %>
+-  <% elsif existing_action?(field.associated_class, :show) %>
+-    <%= link_to(
+-      field.display_associated_resource,
+-      [namespace, field.data],
+-    ) %>
+-  <% end %>
+-<% end %>
+diff --git a/app/views/fields/belongs_to_search_field/_form.html.erb b/app/views/fields/belongs_to_search_field/_form.html.erb
+new file mode 100644
+index 0000000..f35e2a9
+--- /dev/null
++++ b/app/views/fields/belongs_to_search_field/_form.html.erb
+@@ -0,0 +1,9 @@
++<%= render "field", f: f, field: field, attribute: field.permitted_attribute do %>
++  <%= f.select(
++        field.permitted_attribute,
++        options_for_select(field.associated_resource_options, field.selected_option),
++        { include_blank: field.include_blank_option },
++        class: 'js-belongs-to-search-field',
++        data: { url: polymorphic_url([namespace, field.associated_class], format: :json) }
++      ) %>
++<% end %>
+diff --git a/app/views/fields/select/_form.html.erb b/app/views/fields/select/_form.html.erb
+index 870c5d2..6af086a 100644
+--- a/app/views/fields/select/_form.html.erb
++++ b/app/views/fields/select/_form.html.erb
+@@ -1,12 +1,10 @@
+ <%# Stored values read as labels ("feature_announcement" becomes "Feature Announcement"); locale codes stay as they are. %>
+ <% options = field.attribute == :locale ? field.selectable_options : field.selectable_options.map { |value| [value.to_s.titleize, value] } %>
+ <%= render "field", f: f, field: field do %>
+-  <%# Administrate turns selects inside this class into searchable selectize inputs. %>
+-  <div class="field-unit--select">
+-    <%= f.select(
+-          field.attribute,
+-          options_for_select(options, field.data),
+-          include_blank: field.include_blank_option
+-        ) %>
+-  </div>
++  <%= f.select(
++        field.attribute,
++        options_for_select(options, field.data),
++        { include_blank: field.include_blank_option },
++        class: ui(:select)
++      ) %>
+ <% end %>
+diff --git a/app/views/layouts/super_admin/application.html.erb b/app/views/layouts/super_admin/application.html.erb
+index 84a6384..867fbab 100644
+--- a/app/views/layouts/super_admin/application.html.erb
++++ b/app/views/layouts/super_admin/application.html.erb
+@@ -4,6 +4,7 @@
+   <meta charset="utf-8">
+   <meta name="robots" content="noindex">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="turbo-visit-control" content="reload">
+   <title><%= content_for(:title) %> - <%= application_title %></title>
+   <%= render "theme" %>
+   <%= render "font_preload", file: "Inter/InterVariable.woff2" %>
+@@ -15,7 +16,7 @@
+   <%= csrf_meta_tags %>
+   <%= render "prefetch" %>
+ </head>
+-<body class="min-h-full bg-n-background font-inter text-n-slate-12 antialiased">
++<body data-turbo="false" class="min-h-full bg-n-background font-inter text-n-slate-12 antialiased">
+   <div class="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-n-brand" data-page-progress></div>
+   <div class="lg:flex">
+     <%= render "navigation" %>
+diff --git a/app/views/super_admin/application/_collection.html.erb b/app/views/super_admin/application/_collection.html.erb
+index 2657e20..46dfb75 100644
+--- a/app/views/super_admin/application/_collection.html.erb
++++ b/app/views/super_admin/application/_collection.html.erb
+@@ -55,10 +55,9 @@ to display a collection of resources in an HTML table.
+         <% resources.each do |resource| %>
+           <%# A SuperAdmin is a User without routes of its own. %>
+           <% record = resource.is_a?(User) ? resource.becomes(User) : resource %>
+-          <% show_path = polymorphic_path([namespace, record]) if existing_action?(resource_name, :show) %>
+-          <%# `js-table-row` and `data-url` are what Administrate's table.js opens a row with. %>
+-          <%= tag.tr class: class_names("js-table-row", "cursor-pointer hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none" => show_path),
+-                     tabindex: ("0" if show_path), role: ("link" if show_path), data: { url: show_path } do %>
++          <% show_path = polymorphic_path([namespace, record]) if existing_action?(resource_name, :show) && authorized_action?(resource, :show) %>
++          <%= tag.tr class: class_names("cursor-pointer hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none" => show_path),
++                     tabindex: ("0" if show_path), role: ("link" if show_path), data: { row_url: show_path } do %>
+             <% attributes = collection_presenter.attributes_for(resource) %>
+             <% avatar = attributes.find { |attribute| attribute.is_a?(AvatarField) } %>
+             <% (attributes - [avatar]).each do |attribute| %>
+@@ -72,7 +71,7 @@ to display a collection of resources in an HTML table.
+                   <%= render_field attribute %>
+                 <% end %>
+                 <%# The row is the keyboard target; cell links only carry the click, and a cell with its own link or button is left alone. %>
+-                <% if show_path && authorized_action?(resource, :show) && cell.present? && !cell.match?(/<(a|button)[\s>]/) %>
++                <% if show_path && cell.present? && !cell.match?(/<(a|button)[\s>]/) %>
+                   <a href="<%= show_path %>" class="text-n-slate-12" tabindex="-1"><%= cell %></a>
+                 <% else %>
+                   <%= cell %>
+@@ -81,7 +80,6 @@ to display a collection of resources in an HTML table.
+             <% end %>
+
+             <td class="w-px">
+-              <%# The icons let clicks through to the link: Administrate's table.js opens the row unless the click target has an href. %>
+               <div class="flex justify-end gap-1.5">
+                 <%= render(
+                   "button",
+diff --git a/app/views/super_admin/application/_javascript.html.erb b/app/views/super_admin/application/_javascript.html.erb
+index 149a221..2c7d841 100644
+--- a/app/views/super_admin/application/_javascript.html.erb
++++ b/app/views/super_admin/application/_javascript.html.erb
+@@ -11,6 +11,9 @@ by providing a `content_for(:javascript)` block.
+   <%= javascript_include_tag js_path %>
+ <% end %>
+
++<%= javascript_include_tag 'rails-ujs' %>
++<%= javascript_include_tag 'belongsToSearchField' %>
++
+ <%= yield :javascript %>
+
+ <% if Rails.env.test? %>
+diff --git a/app/views/super_admin/application/index.json.jbuilder b/app/views/super_admin/application/index.json.jbuilder
+new file mode 100644
+index 0000000..1546cff
+--- /dev/null
++++ b/app/views/super_admin/application/index.json.jbuilder
+@@ -0,0 +1,4 @@
++json.resources resources do |resource|
++  json.id resource.id
++  json.dashboard_display_name @dashboard.display_resource(resource)
++end
+diff --git a/config/environments/test.rb b/config/environments/test.rb
+index 4d9e77c..d656538 100644
+--- a/config/environments/test.rb
++++ b/config/environments/test.rb
+@@ -29,7 +29,7 @@ Rails.application.configure do
+   config.cache_store = :null_store
+
+   # Raise exceptions instead of rendering exception templates.
+-  config.action_dispatch.show_exceptions = true
++  config.action_dispatch.show_exceptions = :all
+
+   # Disable request forgery protection in test environment.
+   config.action_controller.allow_forgery_protection = false
+diff --git a/config/initializers/active_storage.rb b/config/initializers/active_storage.rb
+index 1a03c0d..110752f 100644
+--- a/config/initializers/active_storage.rb
++++ b/config/initializers/active_storage.rb
+@@ -12,6 +12,14 @@ Rails.application.config.active_storage.content_types_allowed_inline += %w[
+   audio/x-wav
+ ]
+
++# Rails blocks the libvips loaders for these formats. Keep the originals downloadable
++# without generating representation URLs that fail when the thumbnail is processed.
++Rails.application.config.active_storage.variable_content_types -= %w[
++  image/bmp
++  image/vnd.microsoft.icon
++  image/vnd.adobe.photoshop
++]
++
+ module ActiveStorageDirectUploadMetadataFilter
+   INTERNAL_METADATA_KEYS = %w[identified analyzed composed].freeze
+
+diff --git a/config/routes.rb b/config/routes.rb
+index e678b88..7a4fa52 100644
+--- a/config/routes.rb
++++ b/config/routes.rb
+@@ -701,8 +701,8 @@ Rails.application.routes.draw do
+
+   # ----------------------------------------------------------------------
+   # Used in mailer templates
+-  resource :app, only: [:index] do
+-    resources :accounts do
++  scope path: 'app', as: 'app' do
++    resources :accounts, only: [:show] do
+       resources :conversations, only: [:show]
+     end
+   end
+diff --git a/vendor/assets/stylesheets/selectize.LICENSE b/vendor/assets/stylesheets/selectize.LICENSE
+new file mode 100644
+index 0000000..ea75a94
+--- /dev/null
++++ b/vendor/assets/stylesheets/selectize.LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright 2013–2015 Brian Reavis
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/vendor/assets/stylesheets/selectize.css b/vendor/assets/stylesheets/selectize.css
+new file mode 100644
+index 0000000..3ec90ad
+--- /dev/null
++++ b/vendor/assets/stylesheets/selectize.css
+@@ -0,0 +1,333 @@
++/**
++ * selectize.css (v0.12.6)
++ * Copyright (c) 2013–2015 Brian Reavis & contributors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this
++ * file except in compliance with the License. You may obtain a copy of the License at:
++ * http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software distributed under
++ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
++ * ANY KIND, either express or implied. See the License for the specific language
++ * governing permissions and limitations under the License.
++ *
++ * @author Brian Reavis <brian@thirdroute.com>
++ */
++
++.selectize-control.plugin-drag_drop.multi > .selectize-input > div.ui-sortable-placeholder {
++  visibility: visible !important;
++  background: #f2f2f2 !important;
++  background: rgba(0, 0, 0, 0.06) !important;
++  border: 0 none !important;
++  -webkit-box-shadow: inset 0 0 12px 4px #fff;
++  box-shadow: inset 0 0 12px 4px #fff;
++}
++.selectize-control.plugin-drag_drop .ui-sortable-placeholder::after {
++  content: '!';
++  visibility: hidden;
++}
++.selectize-control.plugin-drag_drop .ui-sortable-helper {
++  -webkit-box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
++  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
++}
++.selectize-dropdown-header {
++  position: relative;
++  padding: 5px 8px;
++  border-bottom: 1px solid #d0d0d0;
++  background: #f8f8f8;
++  -webkit-border-radius: 3px 3px 0 0;
++  -moz-border-radius: 3px 3px 0 0;
++  border-radius: 3px 3px 0 0;
++}
++.selectize-dropdown-header-close {
++  position: absolute;
++  right: 8px;
++  top: 50%;
++  color: #303030;
++  opacity: 0.4;
++  margin-top: -12px;
++  line-height: 20px;
++  font-size: 20px !important;
++}
++.selectize-dropdown-header-close:hover {
++  color: #000000;
++}
++.selectize-dropdown.plugin-optgroup_columns .optgroup {
++  border-right: 1px solid #f2f2f2;
++  border-top: 0 none;
++  float: left;
++  -webkit-box-sizing: border-box;
++  -moz-box-sizing: border-box;
++  box-sizing: border-box;
++}
++.selectize-dropdown.plugin-optgroup_columns .optgroup:last-child {
++  border-right: 0 none;
++}
++.selectize-dropdown.plugin-optgroup_columns .optgroup:before {
++  display: none;
++}
++.selectize-dropdown.plugin-optgroup_columns .optgroup-header {
++  border-top: 0 none;
++}
++.selectize-control.plugin-remove_button [data-value] {
++  position: relative;
++  padding-right: 24px !important;
++}
++.selectize-control.plugin-remove_button [data-value] .remove {
++  z-index: 1;
++  /* fixes ie bug (see #392) */
++  position: absolute;
++  top: 0;
++  right: 0;
++  bottom: 0;
++  width: 17px;
++  text-align: center;
++  font-weight: bold;
++  font-size: 12px;
++  color: inherit;
++  text-decoration: none;
++  vertical-align: middle;
++  display: inline-block;
++  padding: 2px 0 0 0;
++  border-left: 1px solid #d0d0d0;
++  -webkit-border-radius: 0 2px 2px 0;
++  -moz-border-radius: 0 2px 2px 0;
++  border-radius: 0 2px 2px 0;
++  -webkit-box-sizing: border-box;
++  -moz-box-sizing: border-box;
++  box-sizing: border-box;
++}
++.selectize-control.plugin-remove_button [data-value] .remove:hover {
++  background: rgba(0, 0, 0, 0.05);
++}
++.selectize-control.plugin-remove_button [data-value].active .remove {
++  border-left-color: #cacaca;
++}
++.selectize-control.plugin-remove_button .disabled [data-value] .remove:hover {
++  background: none;
++}
++.selectize-control.plugin-remove_button .disabled [data-value] .remove {
++  border-left-color: #ffffff;
++}
++.selectize-control.plugin-remove_button .remove-single {
++  position: absolute;
++  right: 0;
++  top: 0;
++  font-size: 23px;
++}
++.selectize-control {
++  position: relative;
++}
++.selectize-dropdown,
++.selectize-input,
++.selectize-input input {
++  color: #303030;
++  font-family: inherit;
++  font-size: 13px;
++  line-height: 18px;
++  -webkit-font-smoothing: inherit;
++}
++.selectize-input,
++.selectize-control.single .selectize-input.input-active {
++  background: #fff;
++  cursor: text;
++  display: inline-block;
++}
++.selectize-input {
++  border: 1px solid #d0d0d0;
++  padding: 8px 8px;
++  display: inline-block;
++  width: 100%;
++  overflow: hidden;
++  position: relative;
++  z-index: 1;
++  -webkit-box-sizing: border-box;
++  -moz-box-sizing: border-box;
++  box-sizing: border-box;
++  -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.1);
++  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.1);
++  -webkit-border-radius: 3px;
++  -moz-border-radius: 3px;
++  border-radius: 3px;
++}
++.selectize-control.multi .selectize-input.has-items {
++  padding: 6px 8px 3px;
++}
++.selectize-input.full {
++  background-color: #fff;
++}
++.selectize-input.disabled,
++.selectize-input.disabled * {
++  cursor: default !important;
++}
++.selectize-input.focus {
++  -webkit-box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
++  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
++}
++.selectize-input.dropdown-active {
++  -webkit-border-radius: 3px 3px 0 0;
++  -moz-border-radius: 3px 3px 0 0;
++  border-radius: 3px 3px 0 0;
++}
++.selectize-input > * {
++  vertical-align: baseline;
++  display: -moz-inline-stack;
++  display: inline-block;
++  zoom: 1;
++  *display: inline;
++}
++.selectize-control.multi .selectize-input > div {
++  cursor: pointer;
++  margin: 0 3px 3px 0;
++  padding: 2px 6px;
++  background: #f2f2f2;
++  color: #303030;
++  border: 0 solid #d0d0d0;
++}
++.selectize-control.multi .selectize-input > div.active {
++  background: #e8e8e8;
++  color: #303030;
++  border: 0 solid #cacaca;
++}
++.selectize-control.multi .selectize-input.disabled > div,
++.selectize-control.multi .selectize-input.disabled > div.active {
++  color: #7d7d7d;
++  background: #ffffff;
++  border: 0 solid #ffffff;
++}
++.selectize-input > input {
++  display: inline-block !important;
++  padding: 0 !important;
++  min-height: 0 !important;
++  max-height: none !important;
++  max-width: 100% !important;
++  margin: 0 2px 0 0 !important;
++  text-indent: 0 !important;
++  border: 0 none !important;
++  background: none !important;
++  line-height: inherit !important;
++  -webkit-user-select: auto !important;
++  -webkit-box-shadow: none !important;
++  box-shadow: none !important;
++}
++.selectize-input > input::-ms-clear {
++  display: none;
++}
++.selectize-input > input:focus {
++  outline: none !important;
++}
++.selectize-input::after {
++  content: ' ';
++  display: block;
++  clear: left;
++}
++.selectize-input.dropdown-active::before {
++  content: ' ';
++  display: block;
++  position: absolute;
++  background: #f0f0f0;
++  height: 1px;
++  bottom: 0;
++  left: 0;
++  right: 0;
++}
++.selectize-dropdown {
++  position: absolute;
++  z-index: 10;
++  border: 1px solid #d0d0d0;
++  background: #fff;
++  margin: -1px 0 0 0;
++  border-top: 0 none;
++  -webkit-box-sizing: border-box;
++  -moz-box-sizing: border-box;
++  box-sizing: border-box;
++  -webkit-box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
++  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
++  -webkit-border-radius: 0 0 3px 3px;
++  -moz-border-radius: 0 0 3px 3px;
++  border-radius: 0 0 3px 3px;
++}
++.selectize-dropdown [data-selectable] {
++  cursor: pointer;
++  overflow: hidden;
++}
++.selectize-dropdown [data-selectable] .highlight {
++  background: rgba(125, 168, 208, 0.2);
++  -webkit-border-radius: 1px;
++  -moz-border-radius: 1px;
++  border-radius: 1px;
++}
++.selectize-dropdown .option,
++.selectize-dropdown .optgroup-header {
++  padding: 5px 8px;
++}
++.selectize-dropdown .option,
++.selectize-dropdown [data-disabled],
++.selectize-dropdown [data-disabled] [data-selectable].option {
++  cursor: inherit;
++  opacity: 0.5;
++}
++.selectize-dropdown [data-selectable].option {
++  opacity: 1;
++}
++.selectize-dropdown .optgroup:first-child .optgroup-header {
++  border-top: 0 none;
++}
++.selectize-dropdown .optgroup-header {
++  color: #303030;
++  background: #fff;
++  cursor: default;
++}
++.selectize-dropdown .active {
++  background-color: #f5fafd;
++  color: #495c68;
++}
++.selectize-dropdown .active.create {
++  color: #495c68;
++}
++.selectize-dropdown .create {
++  color: rgba(48, 48, 48, 0.5);
++}
++.selectize-dropdown-content {
++  overflow-y: auto;
++  overflow-x: hidden;
++  max-height: 200px;
++  -webkit-overflow-scrolling: touch;
++}
++.selectize-control.single .selectize-input,
++.selectize-control.single .selectize-input input {
++  cursor: pointer;
++}
++.selectize-control.single .selectize-input.input-active,
++.selectize-control.single .selectize-input.input-active input {
++  cursor: text;
++}
++.selectize-control.single .selectize-input:after {
++  content: ' ';
++  display: block;
++  position: absolute;
++  top: 50%;
++  right: 15px;
++  margin-top: -3px;
++  width: 0;
++  height: 0;
++  border-style: solid;
++  border-width: 5px 5px 0 5px;
++  border-color: #808080 transparent transparent transparent;
++}
++.selectize-control.single .selectize-input.dropdown-active:after {
++  margin-top: -4px;
++  border-width: 0 5px 5px 5px;
++  border-color: transparent transparent #808080 transparent;
++}
++.selectize-control.rtl.single .selectize-input:after {
++  left: 15px;
++  right: auto;
++}
++.selectize-control.rtl .selectize-input > input {
++  margin: 0 4px 0 -2px !important;
++}
++.selectize-control .selectize-input.disabled {
++  opacity: 0.5;
++  background-color: #fafafa;
++}

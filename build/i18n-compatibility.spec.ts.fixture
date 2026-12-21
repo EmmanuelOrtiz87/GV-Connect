@@ -1,0 +1,17 @@
+import { describe, it, expect } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import messages from 'dashboard/i18n';
+
+describe('GV locale compatibility with patched vue-i18n', () => {
+  for (const locale of ['es', 'en', 'pt_BR']) {
+    it(`renders the real ${locale} login messages through Vue`, () => {
+      const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages });
+      const wrapper = mount({ template: '<button>{{ $t("LOGIN.SUBMIT") }}</button>' },
+        { global: { plugins: [i18n] } });
+      expect(wrapper.text()).toBe(messages[locale].LOGIN.SUBMIT);
+      expect(i18n.global.t('LOGIN.EMAIL.PLACEHOLDER')).toContain('@');
+      wrapper.unmount();
+    });
+  }
+});
