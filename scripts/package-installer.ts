@@ -80,21 +80,37 @@ for (const file of [
   'whatsapp-sources.json',
 ])
   copyFileSync(resolve(root, 'docs', file), resolve(bundle, 'docs', file));
-const readme = [
-  '# GV Connect',
-  'Organizá conversaciones, contactos y bandejas de atención en equipo. Podés asignar responsables, compartir notas internas y conectar canales de mensajería.',
-  '## Primeros pasos',
-  'Prepará Node.js, Docker y Compose. En Windows, usá Ubuntu en WSL. Seguí la [guía de instalación](docs/customer-installation.md) para crear tu perfil e iniciar la primera instancia.',
-  'Cada instalación genera sus propias claves. Guardá perfiles, credenciales y respaldos fuera del repositorio.',
-  '## Operación',
-  'Consultá el [manual de operación y recuperación](INSTALL.md), la [guía de WhatsApp](docs/whatsapp-meta-cookbook.md) y el [historial de cambios](docs/CHANGELOG.md).',
-  'Conservá los [avisos de licencia](LICENSE.upstream) y las licencias de los componentes incluidos.',
-];
-if (repository) {
-  readme.push(
-    '## Desarrollo',
-    'Ejecutá `npm test` para validar una instalación sintética sin iniciar servicios. Para regenerar el paquete desde las fuentes, ejecutá `npm ci` y `npm run package`. El archivo se crea dentro de `.runtime/`.',
+const standaloneReadmePath = resolve(root, fromRepository ? 'README.md' : 'standalone/README.md');
+let standaloneReadme = readFileSync(standaloneReadmePath, 'utf8');
+if (!repository && !fromRepository) {
+  standaloneReadme = standaloneReadme.replace(
+    /\nEjecutá `npm test` para validar una instalación sintética[\s\S]*$/,
+    '\n',
   );
+}
+writeFileSync(resolve(bundle, 'README.md'), standaloneReadme);
+copyFileSync(
+  resolve(root, fromRepository ? 'cover.png' : 'standalone/cover.png'),
+  resolve(bundle, 'cover.png'),
+);
+mkdirSync(resolve(bundle, 'docs/screenshots'), { recursive: true });
+for (const [srcRel, dstRel] of [
+  [
+    fromRepository
+      ? 'docs/screenshots/desktop-inbox.png'
+      : 'tests/evidence/vanguard-connect-desktop.png',
+    'docs/screenshots/desktop-inbox.png',
+  ],
+  [
+    fromRepository
+      ? 'docs/screenshots/assistant-desktop.png'
+      : 'tests/evidence/vanguard-connect-assistant-desktop.png',
+    'docs/screenshots/assistant-desktop.png',
+  ],
+]) {
+  copyFileSync(resolve(root, srcRel), resolve(bundle, dstRel));
+}
+if (repository) {
   writeFileSync(
     resolve(bundle, 'package.json'),
     JSON.stringify(
@@ -115,7 +131,6 @@ if (repository) {
   for (const name of ['package-installer.ts', 'standalone.test.mjs'])
     copyFileSync(resolve(root, 'scripts', name), resolve(bundle, 'scripts', name));
 }
-writeFileSync(resolve(bundle, 'README.md'), readme.join('\n\n') + '\n');
 copyFileSync(
   resolve(root, fromRepository ? 'docs/CHANGELOG.md' : 'docs/standalone/CHANGELOG.md'),
   resolve(bundle, 'docs/CHANGELOG.md'),
@@ -210,8 +225,23 @@ if (fromRepository) {
   const end = manual.indexOf('## Piloto del stack');
   const test = manual.indexOf('## Autoprueba');
   if (start < 0 || end <= start || test <= end) throw Error('Review installation manual sections');
-  const standalone =
-    '# GV Connect — instalación y operación\n\n' + manual.slice(start, end) + manual.slice(test);
+  const standalone = (
+    '# GV Connect — instalación y operación\n\n' +
+    manual.slice(start, end) +
+    manual.slice(test)
+  )
+    .replace(
+      'Los perfiles de\nbots del Command Center son un sandbox opcional.',
+      'Los conectores de bots externos son opcionales.',
+    )
+    .replace(
+      'Los perfiles de bots del Command Center son un sandbox opcional.',
+      'Los conectores de bots externos son opcionales.',
+    )
+    .replace(
+      '## Instalación desde el paquete, sin workspace GV',
+      '## Instalación independiente desde el paquete',
+    );
   writeFileSync(resolve(bundle, 'INSTALL.md'), standalone);
 }
 

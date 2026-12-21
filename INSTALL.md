@@ -7,13 +7,12 @@ notas privadas, adjuntos, asignación humana, estados, canales CE, APIs y asiste
 Shell GV con activos oficiales, fuentes locales, temas y preferencias es/en/pt. Cifrado de atributos
 y siete secretos WhatsApp, instalador autónomo, diagnóstico y recuperación.
 
-**No necesita bots, CRM inmobiliario ni FlowRunner para instalarse o funcionar.** Los perfiles de
-bots del Command Center son un sandbox opcional. Las plantillas sectoriales preparan
+**No necesita bots, CRM inmobiliario ni FlowRunner para instalarse o funcionar.** Los conectores de bots externos son opcionales. Las plantillas sectoriales preparan
 equipos/configuración, no crean una dependencia ni prometen un bot sectorial terminado. Auditoría
 avanzada, SLA, SSO, voz y RAG no forman parte de este núcleo ni se anuncian como equivalencia
 Enterprise.
 
-## Instalación desde el paquete, sin workspace GV
+## Instalación independiente desde el paquete
 
 Requisitos: Node 22+, Docker Engine/Compose; en Windows, WSL Ubuntu con Docker. El instalador
 mantiene WSL con un helper oculto; Docker debe estar habilitado al iniciar el host para servicio
